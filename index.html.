@@ -1,0 +1,1519 @@
+<!DOCTYPE html>
+
+<html lang="fr">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+
+<title>Cosmic Runner - Ultimate</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+
+<style>
+
+*{box-sizing:border-box;margin:0;padding:0}
+
+body{background:#020514;color:white;font-family:Arial;overflow:hidden;touch-action:none}
+
+button{cursor:pointer;color:white;font-weight:bold}
+
+#game{width:100%;height:100dvh;position:relative;overflow:hidden;background:#020514}
+
+canvas{position:absolute;inset:0;z-index:1}
+
+.screen{
+
+ position:absolute;inset:0;z-index:10;
+
+ display:flex;align-items:center;justify-content:center;
+
+ background:rgba(1,5,20,.86);backdrop-filter:blur(8px);
+
+ padding:15px;text-align:center
+
+}
+
+.hidden{display:none!important}
+
+.box{
+
+ width:100%;max-width:420px;max-height:90%;
+
+ overflow:auto;padding:28px 20px;
+
+ border:1px solid #00cfff;border-radius:22px;
+
+ background:linear-gradient(145deg,#10264b,#03091c);
+
+ box-shadow:0 0 35px #008cff55
+
+}
+
+h1{font-size:clamp(38px,10vw,58px);color:#00eaff;text-shadow:0 0 25px #008cff;margin:15px 0}
+
+h2{color:#00eaff;margin-bottom:15px}
+
+p{color:#c6d9f5;line-height:1.6;margin:12px 0}
+
+small{display:block;font-size:9px;margin-top:4px}
+
+button{
+
+ border:1px solid #00d9ff;border-radius:10px;
+
+ background:#102b50;padding:13px;
+
+ box-shadow:0 0 12px #008cff33;
+
+ font-size:12px
+
+}
+
+button:active{transform:scale(.94);background:#006c9d}
+
+.main{
+
+ width:100%;background:linear-gradient(90deg,#008cff,#00eaff);
+
+ color:#00152b;border:0;padding:17px;font-size:14px;
+
+ margin:12px 0
+
+}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+
+.grid button{padding:15px 5px}
+
+#hud{
+
+ position:absolute;z-index:5;top:10px;left:10px;right:10px;
+
+ display:flex;justify-content:space-between;align-items:center;
+
+ pointer-events:none
+
+}
+
+#hud button{pointer-events:auto}
+
+.stat{
+
+ background:#071b35dd;border:1px solid #087ab9;
+
+ padding:8px;border-radius:9px;font-size:12px
+
+}
+
+#pauseBtn{font-size:19px;padding:8px 13px}
+
+#controls{
+
+ position:absolute;z-index:6;bottom:25px;left:0;right:0;
+
+ display:flex;justify-content:space-between;padding:0 15px;
+
+ align-items:end
+
+}
+
+.joystick{
+
+ width:115px;height:115px;border-radius:50%;
+
+ border:2px solid #00cfff88;background:#071b3588;
+
+ position:relative;touch-action:none
+
+}
+
+#stick{
+
+ position:absolute;width:48px;height:48px;
+
+ border-radius:50%;background:#00cfff;
+
+ box-shadow:0 0 20px #00cfff;
+
+ left:31px;top:31px
+
+}
+
+.actions{display:flex;gap:8px;align-items:end}
+
+.actions button{width:57px;height:57px;border-radius:15px;font-size:20px}
+
+.actions small{font-size:8px}
+
+#bossHUD{
+
+ position:absolute;z-index:6;top:80px;left:15%;width:70%;
+
+ text-align:center
+
+}
+
+#bossBarBg{height:13px;background:#440b20;border-radius:20px;overflow:hidden;border:1px solid #ff4168}
+
+#bossBar{height:100%;width:100%;background:linear-gradient(90deg,#ff1744,#ffbb33)}
+
+#toast{
+
+ position:absolute;z-index:8;top:42%;width:100%;
+
+ text-align:center;color:#00eaff;font-weight:bold;
+
+ font-size:20px;text-shadow:0 0 15px #00cfff;
+
+ pointer-events:none
+
+}
+
+#countdown{
+
+ position:absolute;z-index:9;inset:0;
+
+ display:grid;place-items:center;
+
+ font-size:90px;color:#00eaff;text-shadow:0 0 30px #00cfff;
+
+ pointer-events:none
+
+}
+
+.result{display:flex;justify-content:space-between;padding:12px;background:#10294a;margin:8px;border-radius:8px}
+
+@media(max-width:380px){
+
+ .joystick{width:95px;height:95px}
+
+ #stick{left:23px;top:23px}
+
+ .actions{gap:4px}
+
+ .actions button{width:49px;height:52px}
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div id="game">
+
+<div id="hud" class="hidden">
+
+ <div class="stat">⭐ <span id="score">0</span></div>
+
+ <div class="stat">💎 <span id="coins">0</span></div>
+
+ <div class="stat">❤️ <span id="lives">3</span></div>
+
+ <button id="pauseBtn">Ⅱ</button>
+
+</div>
+
+<div id="menu" class="screen">
+
+ <div class="box">
+
+  <div style="color:#00eaff;letter-spacing:4px">✦ EXPLORE L'INFINI ✦</div>
+
+  <h1>COSMIC<br>RUNNER</h1>
+
+  <p>GALAXY LEGENDS ULTIMATE</p>
+
+  <p>Explore les galaxies, collectionne les orbes et affronte les puissants boss de l'espace !</p>
+
+  <button class="main" id="play">🚀 COMMENCER L'AVENTURE</button>
+
+  <div class="grid">
+
+   <button id="settings">⚙️ PARAMÈTRES</button>
+
+   <button id="ships">🛸 VAISSEAUX</button>
+
+   <button id="missions">🏆 MISSIONS</button>
+
+   <button id="sound">🔊 SON : ON</button>
+
+  </div>
+
+  <p style="font-size:10px">ULTIMATE EDITION • GALAXY 001</p>
+
+ </div>
+
+</div>
+
+<div id="settingsScreen" class="screen hidden">
+
+ <div class="box">
+
+  <h2>⚙️ PARAMÈTRES</h2>
+
+  <p>Choisis ton mode de commande.</p>
+
+  <button class="main" id="phoneMode">📱 MODE TÉLÉPHONE</button>
+
+  <button class="main" id="keyboardMode">⌨️ MODE CLAVIER</button>
+
+  <p>Son et effets</p>
+
+  <button id="soundSettings">🔊 SON : ON</button>
+
+  <button class="main" id="backSettings">RETOUR</button>
+
+ </div>
+
+</div>
+
+<div id="pauseScreen" class="screen hidden">
+
+ <div class="box">
+
+  <h2>⏸️ PAUSE</h2>
+
+  <button class="main" id="resume">CONTINUER</button>
+
+  <button id="home">MENU PRINCIPAL</button>
+
+ </div>
+
+</div>
+
+<div id="gameOver" class="screen hidden">
+
+ <div class="box">
+
+  <h2>MISSION TERMINÉE</h2>
+
+  <div class="result">Score <strong id="finalScore">0</strong></div>
+
+  <div class="result">Orbes gagnées <strong id="finalCoins">0</strong></div>
+
+  <button class="main" id="restart">🔄 REJOUER</button>
+
+  <button id="home2">MENU PRINCIPAL</button>
+
+ </div>
+
+</div>
+
+<div id="bossHUD" class="hidden">
+
+ <p>👾 SEIGNEUR GALACTIQUE</p>
+
+ <div id="bossBarBg"><div id="bossBar"></div></div>
+
+</div>
+
+<div id="countdown" class="hidden">3</div>
+
+<div id="toast"></div>
+
+<div id="controls" class="hidden">
+
+ <div class="joystick" id="joystick">
+
+  <div id="stick"></div>
+
+ </div>
+
+ <div class="actions">
+
+  <button id="jump">⬆<small>SAUT</small></button>
+
+  <button id="shield">🛡️<small>BOUCLIER</small></button>
+
+  <button id="magnet">🧲<small>AIMANT</small></button>
+
+  <button id="turbo">⚡<small>TURBO</small></button>
+
+ </div>
+
+</div>
+
+</div>
+
+<script>
+
+(() => {
+
+"use strict";
+
+const $ = id => document.getElementById(id);
+
+if (!window.THREE) {
+
+ $("menu").innerHTML = '<div class="box"><h2>Chargement impossible</h2><p>Vérifie ta connexion Internet et recharge CodePen.</p></div>';
+
+ return;
+
+}
+
+// AUDIO
+
+let audioOn = true;
+
+let audioContext = null;
+
+function playSound(freq=500,duration=.12,type="sine"){
+
+ if(!audioOn)return;
+
+ try{
+
+  audioContext ||= new (window.AudioContext||window.webkitAudioContext)();
+
+  if(audioContext.state==="suspended")audioContext.resume();
+
+  const osc=audioContext.createOscillator();
+
+  const gain=audioContext.createGain();
+
+  osc.type=type;
+
+  osc.frequency.setValueAtTime(freq,audioContext.currentTime);
+
+  gain.gain.setValueAtTime(.08,audioContext.currentTime);
+
+  gain.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime+duration);
+
+  osc.connect(gain);gain.connect(audioContext.destination);
+
+  osc.start();osc.stop(audioContext.currentTime+duration);
+
+ }catch(e){}
+
+}
+
+function toggleSound(){
+
+ audioOn=!audioOn;
+
+ $("sound").textContent=audioOn?"🔊 SON : ON":"🔇 SON : OFF";
+
+ $("soundSettings").textContent=audioOn?"🔊 SON : ON":"🔇 SON : OFF";
+
+ playSound(600);
+
+}
+
+$("sound").onclick=toggleSound;
+
+$("soundSettings").onclick=toggleSound;
+
+// SCÈNE 3D
+
+const scene=new THREE.Scene();
+
+scene.background=new THREE.Color(0x020817);
+
+scene.fog=new THREE.Fog(0x020817,30,125);
+
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,200);
+
+camera.position.set(0,7,13);
+
+camera.lookAt(0,0,-12);
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+
+renderer.setSize(innerWidth,innerHeight);
+
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+
+$("game").prepend(renderer.domElement);
+
+scene.add(new THREE.AmbientLight(0x9ebdff,1.3));
+
+const light=new THREE.PointLight(0x00bfff,3,100);
+
+light.position.set(0,12,5);
+
+scene.add(light);
+
+// SOL
+
+const floor=new THREE.Mesh(
+
+ new THREE.PlaneGeometry(13,200),
+
+ new THREE.MeshStandardMaterial({color:0x101b39,metalness:.7,roughness:.3})
+
+);
+
+floor.rotation.x=-Math.PI/2;
+
+floor.position.set(0,-.8,-75);
+
+scene.add(floor);
+
+const grid=new THREE.GridHelper(200,70,0x00dfff,0x143c70);
+
+grid.position.y=-.77;
+
+grid.position.z=-70;
+
+scene.add(grid);
+
+// ÉTOILES
+
+const positions=[];
+
+for(let i=0;i<1400;i++){
+
+ positions.push((Math.random()-.5)*180,Math.random()*80-5,-Math.random()*180);
+
+}
+
+const starGeo=new THREE.BufferGeometry();
+
+starGeo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+
+const stars=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0xffffff,size:.35}));
+
+scene.add(stars);
+
+// PLANÈTES
+
+const planets=[];
+
+for(let i=0;i<7;i++){
+
+ const group=new THREE.Group();
+
+ const radius=2+Math.random()*2.5;
+
+ const planet=new THREE.Mesh(
+
+  new THREE.SphereGeometry(radius,32,32),
+
+  new THREE.MeshStandardMaterial({
+
+   color:[0x365cff,0x963cce,0xb86a36,0x16a8a0,0xe7a33b][i%5],
+
+   roughness:.85
+
+  })
+
+ );
+
+ group.add(planet);
+
+ const ring=new THREE.Mesh(
+
+  new THREE.TorusGeometry(radius*1.5,.07,8,80),
+
+  new THREE.MeshBasicMaterial({color:0x61dfff})
+
+ );
+
+ ring.rotation.x=Math.PI/2.5;
+
+ group.add(ring);
+
+ group.position.set((i%2?1:-1)*(17+Math.random()*15),5+Math.random()*10,-25-i*27);
+
+ scene.add(group);
+
+ planets.push(group);
+
+}
+
+// VAISSEAU
+
+const player=new THREE.Group();
+
+const shipMat=new THREE.MeshStandardMaterial({
+
+ color:0x00dfff,metalness:.8,roughness:.2,emissive:0x004466
+
+});
+
+const body=new THREE.Mesh(new THREE.ConeGeometry(.85,2.7,8),shipMat);
+
+body.rotation.x=-Math.PI/2;
+
+player.add(body);
+
+const cockpit=new THREE.Mesh(
+
+ new THREE.SphereGeometry(.43,24,24),
+
+ new THREE.MeshStandardMaterial({color:0x00aaff,metalness:.5,roughness:.1,emissive:0x003366})
+
+);
+
+cockpit.scale.set(.8,.6,1.5);
+
+cockpit.position.set(0,.35,-.3);
+
+player.add(cockpit);
+
+for(const side of [-1,1]){
+
+ const wing=new THREE.Mesh(
+
+  new THREE.BoxGeometry(1.7,.15,1),
+
+  new THREE.MeshStandardMaterial({color:0x2855cc,metalness:.8})
+
+ );
+
+ wing.position.set(side*.9,0,.4);
+
+ player.add(wing);
+
+}
+
+const flames=[];
+
+for(const side of [-1,1]){
+
+ const flame=new THREE.Mesh(
+
+  new THREE.ConeGeometry(.2,1.3,12),
+
+  new THREE.MeshBasicMaterial({color:0x00cfff})
+
+ );
+
+ flame.rotation.x=Math.PI/2;
+
+ flame.position.set(side*.4,0,1.45);
+
+ player.add(flame);
+
+ flames.push(flame);
+
+}
+
+player.position.set(0,0,4);
+
+scene.add(player);
+
+// OBJETS
+
+let obstacles=[],orbs=[],particles=[];
+
+let boss=null,bossHP=100;
+
+let shieldMesh=null;
+
+let shieldTime=0,magnetTime=0,turboTime=0;
+
+let score=0,coins=Number(localStorage.getItem("cosmicCoins"))||0;
+
+let lives=3,earned=0,speed=.7,spawnTimer=0,bossTimer=0;
+
+let running=false,paused=false,jumpVelocity=0;
+
+let mode="phone";
+
+let targetX=0;
+
+let best=Number(localStorage.getItem("cosmicBest"))||0;
+
+const lanes=[-3.5,0,3.5];
+
+function burst(position,color=0x00dfff){
+
+ for(let i=0;i<12;i++){
+
+  const p=new THREE.Mesh(
+
+   new THREE.SphereGeometry(.08,6,6),
+
+   new THREE.MeshBasicMaterial({color})
+
+  );
+
+  p.position.copy(position);
+
+  p.userData.v=new THREE.Vector3((Math.random()-.5)*.4,Math.random()*.4,(Math.random()-.5)*.4);
+
+  p.userData.life=1;
+
+  scene.add(p);particles.push(p);
+
+ }
+
+}
+
+function createObstacle(){
+
+ const h=Math.random()<.35?1.2:2.5;
+
+ const o=new THREE.Mesh(
+
+  new THREE.BoxGeometry(2,h,1.5),
+
+  new THREE.MeshStandardMaterial({color:0xff254e,emissive:0x660018,metalness:.5})
+
+ );
+
+ o.position.set(lanes[Math.floor(Math.random()*3)],h/2,-110);
+
+ o.userData.height=h;
+
+ scene.add(o);obstacles.push(o);
+
+}
+
+function createOrb(){
+
+ const o=new THREE.Mesh(
+
+  new THREE.IcosahedronGeometry(.55,1),
+
+  new THREE.MeshStandardMaterial({color:0xffd700,emissive:0x996600,metalness:.8})
+
+ );
+
+ o.position.set(lanes[Math.floor(Math.random()*3)],1,-100);
+
+ scene.add(o);orbs.push(o);
+
+}
+
+function createBonus(type){
+
+ const color=type==="shield"?0x00ccff:0xffaa00;
+
+ const o=new THREE.Mesh(
+
+  new THREE.TorusGeometry(.55,.18,12,24),
+
+  new THREE.MeshStandardMaterial({color,emissive:color})
+
+ );
+
+ o.position.set(lanes[Math.floor(Math.random()*3)],1,-100);
+
+ o.userData.type=type;
+
+ scene.add(o);orbs.push(o);
+
+}
+
+function addShield(){
+
+ if(shieldMesh)return;
+
+ shieldMesh=new THREE.Mesh(
+
+  new THREE.SphereGeometry(1.65,24,24),
+
+  new THREE.MeshBasicMaterial({color:0x00cfff,wireframe:true,transparent:true,opacity:.45})
+
+ );
+
+ player.add(shieldMesh);
+
+}
+
+function removeShield(){
+
+ if(shieldMesh){
+
+  player.remove(shieldMesh);
+
+  shieldMesh.geometry.dispose();
+
+  shieldMesh.material.dispose();
+
+  shieldMesh=null;
+
+ }
+
+}
+
+function showToast(message){
+
+ $("toast").textContent=message;
+
+ clearTimeout(showToast.timer);
+
+ showToast.timer=setTimeout(()=>$("toast").textContent="",1800);
+
+}
+
+// BOSS
+
+function createBoss(){
+
+ if(boss)return;
+
+ bossHP=100;
+
+ boss=new THREE.Group();
+
+ const core=new THREE.Mesh(
+
+  new THREE.IcosahedronGeometry(2.4,1),
+
+  new THREE.MeshStandardMaterial({color:0xff1744,emissive:0x770019,metalness:.8})
+
+ );
+
+ boss.add(core);
+
+ for(let i=0;i<4;i++){
+
+  const wing=new THREE.Mesh(
+
+   new THREE.BoxGeometry(.5,.4,4),
+
+   new THREE.MeshStandardMaterial({color:0x99002a,emissive:0x330010})
+
+  );
+
+  wing.rotation.y=i*Math.PI/2;
+
+  boss.add(wing);
+
+ }
+
+ boss.position.set(0,1,-35);
+
+ scene.add(boss);
+
+ $("bossHUD").classList.remove("hidden");
+
+ $("bossBar").style.width="100%";
+
+ showToast("⚠️ UN BOSS APPROCHE !");
+
+ playSound(90,.5,"sawtooth");
+
+}
+
+function damageBoss(){
+
+ if(!boss)return;
+
+ bossHP-=5;
+
+ $("bossBar").style.width=Math.max(0,bossHP)+"%";
+
+ burst(boss.position,0xff3155);
+
+ if(bossHP<=0){
+
+  scene.remove(boss);boss=null;
+
+  $("bossHUD").classList.add("hidden");
+
+  coins+=50;earned+=50;
+
+  updateUI();
+
+  showToast("🏆 BOSS VAINCU ! +50");
+
+  playSound(850,.4);
+
+ }
+
+}
+
+// UI
+
+function updateUI(){
+
+ $("score").textContent=Math.floor(score);
+
+ $("coins").textContent=coins;
+
+ $("lives").textContent=lives;
+
+ localStorage.setItem("cosmicCoins",coins);
+
+}
+
+function collision(a,b,d=1.5){
+
+ return Math.abs(a.position.x-b.position.x)<d &&
+
+ Math.abs(a.position.z-b.position.z)<d &&
+
+ Math.abs(a.position.y-b.position.y)<d;
+
+}
+
+function loseLife(){
+
+ if(shieldTime>0)return;
+
+ lives--;
+
+ updateUI();
+
+ playSound(120,.3,"sawtooth");
+
+ showToast("💥 IMPACT !");
+
+ if(lives<=0)endGame();
+
+}
+
+// BONUS
+
+function activateShield(){
+
+ if(!running||paused||shieldTime>0)return;
+
+ shieldTime=7;
+
+ addShield();
+
+ showToast("🛡️ BOUCLIER ACTIVÉ");
+
+ playSound(700,.2);
+
+}
+
+function activateMagnet(){
+
+ if(!running||paused||magnetTime>0)return;
+
+ magnetTime=10;
+
+ showToast("🧲 AIMANT ACTIVÉ !");
+
+ playSound(900,.2);
+
+}
+
+function activateTurbo(){
+
+ if(!running||paused||turboTime>0)return;
+
+ turboTime=5;
+
+ showToast("⚡ TURBO ACTIVÉ !");
+
+ playSound(1100,.2);
+
+}
+
+function jump(){
+
+ if(!running||paused||player.position.y>.1)return;
+
+ jumpVelocity=.25;
+
+ playSound(400,.1);
+
+}
+
+// COMMANDES
+
+$("jump").onclick=jump;
+
+$("shield").onclick=activateShield;
+
+$("magnet").onclick=activateMagnet;
+
+$("turbo").onclick=activateTurbo;
+
+function moveLeft(){
+
+ if(running&&!paused)targetX=Math.max(-3.5,targetX-3.5);
+
+}
+
+function moveRight(){
+
+ if(running&&!paused)targetX=Math.min(3.5,targetX+3.5);
+
+}
+
+document.addEventListener("keydown",e=>{
+
+ if(!running||paused)return;
+
+ if(e.key==="ArrowLeft"||e.key==="a"||e.key==="q")moveLeft();
+
+ if(e.key==="ArrowRight"||e.key==="d")moveRight();
+
+ if(e.key==="ArrowUp"||e.key===" ")jump();
+
+ if(e.key==="s")activateShield();
+
+ if(e.key==="m")activateMagnet();
+
+ if(e.key==="Shift")activateTurbo();
+
+});
+
+// JOYSTICK
+
+const joystick=$("joystick");
+
+const stick=$("stick");
+
+let joyActive=false;
+
+joystick.addEventListener("pointerdown",e=>{
+
+ if(mode!=="phone")return;
+
+ joyActive=true;
+
+ joystick.setPointerCapture(e.pointerId);
+
+ updateJoystick(e);
+
+});
+
+joystick.addEventListener("pointermove",e=>{
+
+ if(joyActive)updateJoystick(e);
+
+});
+
+function stopJoystick(){
+
+ joyActive=false;
+
+ stick.style.left="31px";
+
+ stick.style.top="31px";
+
+}
+
+joystick.addEventListener("pointerup",stopJoystick);
+
+joystick.addEventListener("pointercancel",stopJoystick);
+
+function updateJoystick(e){
+
+ const r=joystick.getBoundingClientRect();
+
+ const cx=r.left+r.width/2;
+
+ const cy=r.top+r.height/2;
+
+ let dx=e.clientX-cx;
+
+ let dy=e.clientY-cy;
+
+ const max=35;
+
+ const len=Math.hypot(dx,dy);
+
+ if(len>max){dx=dx/len*max;dy=dy/len*max}
+
+ stick.style.left=(r.width/2-24+dx)+"px";
+
+ stick.style.top=(r.height/2-24+dy)+"px";
+
+ if(dx<-12)targetX=-3.5;
+
+ if(dx>12)targetX=3.5;
+
+ if(Math.abs(dx)<12)targetX=0;
+
+}
+
+// PARAMÈTRES
+
+$("settings").onclick=()=>$("settingsScreen").classList.remove("hidden");
+
+$("backSettings").onclick=()=>$("settingsScreen").classList.add("hidden");
+
+$("phoneMode").onclick=()=>{
+
+ mode="phone";
+
+ $("controls").classList.remove("hidden");
+
+ showToast("MODE TÉLÉPHONE ACTIVÉ");
+
+ $("settingsScreen").classList.add("hidden");
+
+};
+
+$("keyboardMode").onclick=()=>{
+
+ mode="keyboard";
+
+ $("controls").classList.add("hidden");
+
+ showToast("MODE CLAVIER ACTIVÉ");
+
+ $("settingsScreen").classList.add("hidden");
+
+};
+
+// VAISSEAUX
+
+const ships=["EXPLORER","PHANTOM","NEBULA","TITAN","PHOENIX"];
+
+let selectedShip=0;
+
+$("ships").onclick=()=>{
+
+ $("settingsScreen").classList.add("hidden");
+
+ showToast("VAISSEAU : "+ships[selectedShip]);
+
+ selectedShip=(selectedShip+1)%ships.length;
+
+ shipMat.color.setHex([0x00dfff,0xff3355,0x9b42ff,0x23ff9b,0xffc247][selectedShip]);
+
+};
+
+// MISSIONS
+
+$("missions").onclick=()=>{
+
+ showToast("RECORD : "+best+" POINTS");
+
+};
+
+// PAUSE
+
+function pause(){
+
+ if(!running)return;
+
+ paused=true;
+
+ $("pauseScreen").classList.remove("hidden");
+
+}
+
+$("pauseBtn").onclick=pause;
+
+$("resume").onclick=()=>{
+
+ paused=false;
+
+ $("pauseScreen").classList.add("hidden");
+
+};
+
+$("home").onclick=()=>{
+
+ running=false;paused=false;
+
+ $("pauseScreen").classList.add("hidden");
+
+ $("controls").classList.add("hidden");
+
+ $("hud").classList.add("hidden");
+
+ $("menu").classList.remove("hidden");
+
+};
+
+// DÉMARRAGE
+
+function clearObjects(){
+
+ for(const o of obstacles)scene.remove(o);
+
+ for(const o of orbs)scene.remove(o);
+
+ for(const p of particles)scene.remove(p);
+
+ obstacles=[];orbs=[];particles=[];
+
+ if(boss){scene.remove(boss);boss=null}
+
+ $("bossHUD").classList.add("hidden");
+
+ removeShield();
+
+}
+
+function startGame(){
+
+ if(running)return;
+
+ clearObjects();
+
+ score=0;lives=3;earned=0;
+
+ speed=.7;spawnTimer=0;bossTimer=0;
+
+ shieldTime=0;magnetTime=0;turboTime=0;
+
+ targetX=0;jumpVelocity=0;
+
+ player.position.set(0,0,4);
+
+ running=false;paused=false;
+
+ $("menu").classList.add("hidden");
+
+ $("settingsScreen").classList.add("hidden");
+
+ $("gameOver").classList.add("hidden");
+
+ $("pauseScreen").classList.add("hidden");
+
+ $("hud").classList.remove("hidden");
+
+ if(mode==="phone")$("controls").classList.remove("hidden");
+
+ else $("controls").classList.add("hidden");
+
+ updateUI();
+
+ let n=3;
+
+ $("countdown").classList.remove("hidden");
+
+ $("countdown").textContent=n;
+
+ playSound(400,.2);
+
+ const timer=setInterval(()=>{
+
+  n--;
+
+  if(n>0){
+
+   $("countdown").textContent=n;
+
+   playSound(500,.2);
+
+  }else{
+
+   clearInterval(timer);
+
+   $("countdown").classList.add("hidden");
+
+   running=true;
+
+   playSound(750,.3);
+
+   showToast("BON VOYAGE !");
+
+  }
+
+ },800);
+
+}
+
+$("play").onclick=startGame;
+
+$("restart").onclick=startGame;
+
+function endGame(){
+
+ running=false;
+
+ paused=false;
+
+ removeShield();
+
+ if(score>best){
+
+  best=Math.floor(score);
+
+  localStorage.setItem("cosmicBest",best);
+
+ }
+
+ $("finalScore").textContent=Math.floor(score);
+
+ $("finalCoins").textContent=earned;
+
+ $("gameOver").classList.remove("hidden");
+
+ $("controls").classList.add("hidden");
+
+ $("hud").classList.add("hidden");
+
+ playSound(100,.6,"sawtooth");
+
+}
+
+$("home2").onclick=()=>{
+
+ $("gameOver").classList.add("hidden");
+
+ $("menu").classList.remove("hidden");
+
+};
+
+// MOTEUR
+
+let last=0;
+
+function update(dt){
+
+ if(!running||paused)return;
+
+ const t=performance.now()*.001;
+
+ score+=dt*12;
+
+ speed=Math.min(1.7,.7+score/1800);
+
+ if(shieldTime>0){
+
+  shieldTime-=dt;
+
+  if(shieldTime<=0)removeShield();
+
+ }
+
+ if(magnetTime>0)magnetTime-=dt;
+
+ if(turboTime>0)turboTime-=dt;
+
+ if(shieldMesh)shieldMesh.rotation.y+=dt;
+
+ player.position.x+=(targetX-player.position.x)*Math.min(1,dt*12);
+
+ player.rotation.z=-(targetX-player.position.x)*.12;
+
+ if(jumpVelocity>0||player.position.y>0){
+
+  player.position.y+=jumpVelocity;
+
+  jumpVelocity-=dt*.9;
+
+  if(player.position.y<0){
+
+   player.position.y=0;
+
+   jumpVelocity=0;
+
+  }
+
+ }
+
+ flames.forEach(f=>f.scale.y=.7+Math.random()*.6);
+
+ const currentSpeed=speed*(turboTime>0?1.7:1);
+
+ spawnTimer+=dt;
+
+ bossTimer+=dt;
+
+ if(spawnTimer>1.1){
+
+  spawnTimer=0;
+
+  const r=Math.random();
+
+  if(r<.48)createObstacle();
+
+  else if(r<.83)createOrb();
+
+  else createBonus(r<.92?"shield":"magnet");
+
+ }
+
+ if(bossTimer>35&&!boss){
+
+  bossTimer=0;
+
+  createBoss();
+
+ }
+
+ // OBSTACLES
+
+ for(let i=obstacles.length-1;i>=0;i--){
+
+  const o=obstacles[i];
+
+  o.position.z+=currentSpeed;
+
+  o.rotation.y+=dt;
+
+  if(Math.abs(o.position.z-player.position.z)<1.2&&
+
+     Math.abs(o.position.x-player.position.x)<1.5&&
+
+     player.position.y+.7<o.userData.height){
+
+   loseLife();
+
+   scene.remove(o);
+
+   obstacles.splice(i,1);
+
+   continue;
+
+  }
+
+  if(o.position.z>12){
+
+   scene.remove(o);obstacles.splice(i,1);
+
+  }
+
+ }
+
+ // ORBES ET BONUS
+
+ for(let i=orbs.length-1;i>=0;i--){
+
+  const o=orbs[i];
+
+  o.position.z+=currentSpeed;
+
+  o.rotation.y+=dt*3;
+
+  if(magnetTime>0){
+
+   o.position.x+=(player.position.x-o.position.x)*dt*3;
+
+   o.position.y+=(player.position.y+1-o.position.y)*dt*3;
+
+  }
+
+  if(Math.abs(o.position.z-player.position.z)<1.4&&
+
+     Math.abs(o.position.x-player.position.x)<1.5&&
+
+     Math.abs(o.position.y-player.position.y)<1.7){
+
+   if(o.userData.type==="shield"){
+
+    shieldTime=7;addShield();
+
+    showToast("🛡️ BOUCLIER RÉCUPÉRÉ !");
+
+   }else if(o.userData.type==="magnet"){
+
+    magnetTime=10;
+
+    showToast("🧲 AIMANT RÉCUPÉRÉ !");
+
+   }else{
+
+    coins++;earned++;
+
+    burst(o.position,0xffd700);
+
+    playSound(850,.1);
+
+   }
+
+   scene.remove(o);orbs.splice(i,1);
+
+   updateUI();
+
+   continue;
+
+  }
+
+  if(o.position.z>12){
+
+   scene.remove(o);orbs.splice(i,1);
+
+  }
+
+ }
+
+ // BOSS
+
+ if(boss){
+
+  boss.rotation.y+=dt*.5;
+
+  boss.position.x=Math.sin(t*1.5)*2;
+
+  boss.position.z=Math.min(-13,boss.position.z+dt*.5);
+
+  if(Math.random()<dt*.55)damageBoss();
+
+  if(boss.position.z>-14&&Math.random()<dt*.12){
+
+   loseLife();
+
+  }
+
+ }
+
+ // DÉCOR
+
+ grid.position.z+=currentSpeed;
+
+ if(grid.position.z>0)grid.position.z=-70;
+
+ stars.rotation.y+=dt*.005;
+
+ planets.forEach(p=>p.rotation.y+=dt*.06);
+
+ // PARTICULES
+
+ for(let i=particles.length-1;i>=0;i--){
+
+  const p=particles[i];
+
+  p.position.addScaledVector(p.userData.v,dt*60);
+
+  p.userData.life-=dt*1.5;
+
+  p.scale.setScalar(Math.max(0,p.userData.life));
+
+  if(p.userData.life<=0){
+
+   scene.remove(p);particles.splice(i,1);
+
+  }
+
+ }
+
+ camera.position.x+=(player.position.x*.3-camera.position.x)*dt*2;
+
+ camera.lookAt(player.position.x*.2,1,-10);
+
+ updateUI();
+
+}
+
+function animate(time){
+
+ requestAnimationFrame(animate);
+
+ const dt=Math.min((time-last)/1000||0,.04);
+
+ last=time;
+
+ update(dt);
+
+ renderer.render(scene,camera);
+
+}
+
+window.addEventListener("resize",()=>{
+
+ camera.aspect=innerWidth/innerHeight;
+
+ camera.updateProjectionMatrix();
+
+ renderer.setSize(innerWidth,innerHeight);
+
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+
+});
+
+updateUI();
+
+animate(0);
+
+})();
+
+</script>
+
+</body>
+
+</html>
